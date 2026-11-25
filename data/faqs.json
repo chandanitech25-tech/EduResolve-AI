@@ -1,0 +1,227 @@
+[
+  {
+    "id": "FAQ-001",
+    "category": "Academic",
+    "title": "How to Download Lecture Notes and Daily Practice Problems (DPPs)",
+    "question": "Where can I find and download lecture PDFs, handwritten notes, and Daily Practice Problems (DPPs)?",
+    "answer": "Open your enrolled batch from 'My Batches', select the subject and chapter, and switch to the 'Notes' or 'DPP' tab next to the recorded lecture. Click the download icon beside each PDF to save it for offline reading. Notes and DPPs are uploaded within 2 hours after a live class concludes.",
+    "tags": ["notes", "dpp", "pdf", "download", "lecture notes", "study material", "homework"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-002",
+    "category": "Academic",
+    "title": "Submitting Questions in the Doubt Resolution Engine",
+    "question": "How do I ask an academic doubt on a lecture slide or DPP question?",
+    "answer": "Inside the video player or DPP viewer, select 'Ask a Doubt', capture or mark the timestamp/question number, write your specific conceptual question, and attach an image of your attempt if applicable. Verified faculty mentors respond within 4 to 8 hours for active batches.",
+    "tags": ["doubt", "ask doubt", "mentor", "question", "faculty", "solution", "slide"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-003",
+    "category": "Academic",
+    "title": "Weekly Test Schedule, Syllabus, and Result Review",
+    "question": "Where can I check upcoming test syllabus, attempt mock tests, and view my rank analysis?",
+    "answer": "Go to the 'Test Series' section inside your batch dashboard to view the upcoming test calendar and downloadable syllabus PDF. Live tests remain open during the scheduled window, and detailed percentile, accuracy, and question-by-question video solutions unlock immediately after the window closes.",
+    "tags": ["test", "mock test", "syllabus", "rank", "result", "percentile", "exam", "schedule"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-004",
+    "category": "Academic",
+    "title": "Missed Live Class Recording Availability",
+    "question": "If I miss a live class, when will the recorded lecture be available?",
+    "answer": "All live classes are automatically processed and published as recorded HD lectures in the same chapter folder within 30 to 60 minutes of class completion. You can watch recorded lectures unlimited times until your batch validity expires.",
+    "tags": ["missed class", "recording", "recorded lecture", "live class", "replay", "catch up"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-005",
+    "category": "Academic",
+    "title": "Requesting Re-evaluation of Objective Test Marks",
+    "question": "I believe an answer key in a recent mock test is incorrect. How do I challenge it?",
+    "answer": "Open the completed test report, select the specific question ID, and click 'Report Question Error' within 48 hours of result publication. Academic quality reviewers audit all flagged questions and automatically recalculate scores if the answer key is updated.",
+    "tags": ["answer key", "wrong question", "marks", "re-evaluation", "test error", "score"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-006",
+    "category": "Technical",
+    "title": "Fixing Video Buffering, Lag, or Playback Stuttering",
+    "question": "My lecture video keeps buffering or freezing even on Wi-Fi. How can I fix playback issues?",
+    "answer": "Tap the gear icon on the video player and lower the resolution from 1080p to 480p or 360p, or switch to 'Auto' quality. Ensure your app is updated to the latest version, close background bandwidth-heavy apps, and toggle 'Hardware Acceleration' in App Settings > Video Player.",
+    "tags": ["buffering", "lag", "video", "playback", "freezing", "quality", "slow", "player"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-007",
+    "category": "Technical",
+    "title": "Offline Video Downloads Not Playing or Stuck",
+    "question": "Why are my downloaded lectures stuck at 0% or failing to play offline?",
+    "answer": "Offline downloads require at least 2 GB of free internal storage and an active batch subscription. Go to Settings > Downloads, clear incomplete downloads, switch storage location to Internal Memory (avoid corrupted SD cards), and keep the app in the foreground on a stable connection until completion.",
+    "tags": ["offline", "download", "stuck", "storage", "downloaded video", "not playing"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-008",
+    "category": "Technical",
+    "title": "Audio Out of Sync or No Sound in Lectures",
+    "question": "There is no audio or the audio is out of sync with the board writing during lectures.",
+    "answer": "First verify device media volume and disconnect any idle Bluetooth headsets. In the video player settings, switch the Audio Decoder between 'Default' and 'ExoPlayer/Software', or refresh the stream. If the issue persists on a specific lecture ID across devices, it must be escalated to our video encoding team.",
+    "tags": ["audio", "no sound", "sync", "volume", "speaker", "mute", "bluetooth"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-009",
+    "category": "Technical",
+    "title": "App Crashing on Launch or White Screen on Web Portal",
+    "question": "The mobile app crashes immediately on startup or the web portal shows a blank white screen.",
+    "answer": "On Android/iOS, clear the app cache from device settings and install the latest store update. On the web portal, use Chrome or Edge (latest version), disable ad-blockers or strict privacy extensions for the learning domain, and clear site cookies before logging in again.",
+    "tags": ["crash", "blank screen", "white screen", "app crash", "browser", "cache", "web portal"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-010",
+    "category": "Technical",
+    "title": "DRM Protected Screen Error or Black Screen During Playback",
+    "question": "Why do I see a black screen with audio only or a DRM error while watching a lecture?",
+    "answer": "Video streams use DRM content protection. Disable any screen recording apps, screen casting/mirroring, remote desktop tools, or developer overlay software. Restart your device and relaunch the app directly on your primary screen.",
+    "tags": ["black screen", "drm", "screen recording", "casting", "overlay", "error"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-011",
+    "category": "Payment",
+    "title": "Amount Debited from Bank but Batch Not Activated",
+    "question": "Money was deducted from my UPI or card, but the batch still shows 'Buy Now' instead of activated.",
+    "answer": "Gateway synchronization can take up to 15 to 30 minutes during peak enrollment hours. Wait 30 minutes and tap 'Refresh Purchases' under Profile > My Orders. If the order remains Pending or Failed after 30 minutes, raise a support ticket with your UTR/Transaction ID so Finance can reconcile or trigger an automatic refund within 5–7 business days.",
+    "tags": ["deducted", "debited", "upi", "payment failed", "not activated", "pending", "transaction", "utr"],
+    "requires_human_action": true
+  },
+  {
+    "id": "FAQ-012",
+    "category": "Payment",
+    "title": "Duplicate / Double Payment Charge on Same Order",
+    "question": "I was charged twice for the same course batch. How do I get a refund for the extra payment?",
+    "answer": "Duplicate charges occur when a payment page is refreshed mid-transaction. One payment settles the order and unlinked duplicate authorizations usually auto-reverse within 5 to 7 working days. If both transactions show 'Settled' in your bank statement, a support ticket with both transaction IDs is required for manual finance refund processing.",
+    "tags": ["double payment", "charged twice", "duplicate", "refund", "extra charge", "bank"],
+    "requires_human_action": true
+  },
+  {
+    "id": "FAQ-013",
+    "category": "Payment",
+    "title": "Course Refund and Cancellation Policy",
+    "question": "What is the refund policy if I want to cancel my batch enrollment?",
+    "answer": "Digital course batches are eligible for a refund request only within the first 7 days of purchase if less than 15% of the course content has been accessed and printed study kits have not been dispatched. Eligible refunds are processed to the original payment method within 7 to 10 business days after ticket review.",
+    "tags": ["refund", "cancel", "cancellation", "money back", "policy", "return"],
+    "requires_human_action": true
+  },
+  {
+    "id": "FAQ-014",
+    "category": "Payment",
+    "title": "Downloading GST Tax Invoice for Course Purchase",
+    "question": "How can I download the official fee receipt or GST invoice for my course payment?",
+    "answer": "Navigate to Profile > My Orders & Payments, locate your completed transaction, and click 'Download Invoice'. Invoices are generated automatically in PDF format immediately after payment confirmation.",
+    "tags": ["invoice", "receipt", "gst", "fee receipt", "bill", "download invoice"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-015",
+    "category": "Payment",
+    "title": "Applying Promo Codes, Scholarships, and EMI Options",
+    "question": "How do I apply a scholarship coupon code or pay via no-cost EMI?",
+    "answer": "On the checkout summary screen, enter your scholarship or promo code in the 'Apply Coupon' field before selecting a payment method. EMI options are available on eligible credit cards and partner NBFCs for orders above ₹3,000 under the 'EMI / Pay Later' tab.",
+    "tags": ["coupon", "promo code", "discount", "scholarship", "emi", "installment", "checkout"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-016",
+    "category": "Account",
+    "title": "OTP Not Received During Login or Registration",
+    "question": "I am not receiving the SMS or email OTP to log into my student account.",
+    "answer": "Wait 60 seconds before requesting a resend, check that DND is not blocking transactional SMS, verify you entered the correct country code (+91 or appropriate region), and check your Spam/Promotions folder for email OTPs. Avoid more than 5 OTP requests within 10 minutes to prevent a temporary cooldown.",
+    "tags": ["otp", "sms", "login", "verification code", "not receiving", "email otp"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-017",
+    "category": "Account",
+    "title": "Registered Device Limit Exceeded Error",
+    "question": "I see 'Maximum device limit reached' when trying to log in on my laptop or new phone.",
+    "answer": "Each student account supports up to 2 active devices (1 mobile/tablet and 1 web browser session) for security. Go to Profile > Security & Devices on your existing device and click 'Log Out from Other Devices'. If you lost access to your old device, a support ticket is required for an admin device reset.",
+    "tags": ["device limit", "maximum device", "new phone", "laptop", "logout", "sessions"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-018",
+    "category": "Account",
+    "title": "Changing Registered Phone Number or Email Address",
+    "question": "How can I update my registered mobile number or email ID on my profile?",
+    "answer": "Self-service email updates are available under Profile > Edit Profile via OTP verification on both old and new emails. Changing a registered primary phone number requires identity verification and must be handled by a support agent through an escalated ticket.",
+    "tags": ["change phone", "update number", "change email", "profile", "mobile number"],
+    "requires_human_action": true
+  },
+  {
+    "id": "FAQ-019",
+    "category": "Account",
+    "title": "Account Temporarily Suspended or Blocked",
+    "question": "My account shows 'Temporarily Suspended' or blocked for suspicious activity.",
+    "answer": "Accounts are automatically flagged if credential sharing, automated scraping, or screen-recording violations are detected. Because suspension reviews require manual security verification, please ensure an escalation ticket is created with your registered email and student ID.",
+    "tags": ["suspended", "blocked", "banned", "locked", "account disabled", "security"],
+    "requires_human_action": true
+  },
+  {
+    "id": "FAQ-020",
+    "category": "Course",
+    "title": "Course Validity and Access Expiration Date",
+    "question": "How long will I have access to my enrolled batch videos and notes?",
+    "answer": "Batch access remains valid until the official target exam date or the validity end date displayed on the batch details page (typically 12 months from enrollment). You can view your exact expiry date under My Batches > Batch Info.",
+    "tags": ["validity", "expiry", "expiration", "access duration", "how long"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-021",
+    "category": "Course",
+    "title": "Switching or Upgrading to a Different Batch",
+    "question": "Can I transfer my enrollment from one batch to another or upgrade to a Pro tier?",
+    "answer": "Upgrading from a Standard batch to a Pro/Infinity tier is available directly via the 'Upgrade Batch' banner inside My Batches by paying the price difference. Cross-stream batch transfers (for example, JEE to NEET) within 7 days of purchase require manual counselor approval via a support ticket.",
+    "tags": ["switch batch", "transfer", "upgrade", "change batch", "pro tier", "stream"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-022",
+    "category": "Course",
+    "title": "Physical Books and Printed Study Module Delivery Tracking",
+    "question": "When will my printed study modules or books be delivered and how do I track shipment?",
+    "answer": "Printed study kits are dispatched within 3 to 5 business days of address confirmation and delivered in 7 to 10 business days. Track your shipment live under Profile > My Orders > Track Package using your AWB tracking number.",
+    "tags": ["books", "module", "delivery", "shipping", "tracking", "courier", "study material", "kit"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-023",
+    "category": "Course",
+    "title": "Changing Course Language Medium (English / Hinglish / Hindi)",
+    "question": "Can I switch the language medium of my lectures or notes after enrolling?",
+    "answer": "Each batch is recorded in a fixed medium (English, Hinglish, or Hindi) specified on the batch card. If captions or bilingual notes are enabled for your batch, toggle 'CC' in the video player. Switching to a different-medium batch requires checking transfer eligibility with support.",
+    "tags": ["language", "medium", "hindi", "english", "hinglish", "subtitles", "captions"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-024",
+    "category": "Other",
+    "title": "Course Completion Certificate Eligibility and Download",
+    "question": "Will I receive a completion certificate after finishing my skill or upskilling course?",
+    "answer": "Skill-based and cohort certification programs issue a verified digital certificate once you complete at least 80% of lecture modules and pass the final assessment. Exam-prep test series batches do not include completion certificates. Eligible certificates appear under Profile > Certificates.",
+    "tags": ["certificate", "completion", "credential", "download certificate"],
+    "requires_human_action": false
+  },
+  {
+    "id": "FAQ-025",
+    "category": "Other",
+    "title": "Contacting Human Support Hours and SLA",
+    "question": "What are the live support hours and how quickly do support agents respond to tickets?",
+    "answer": "EduResolve AI provides instant 24/7 automated assistance. Escalated support tickets are handled by human specialists Monday through Saturday from 9:00 AM to 9:00 PM IST, with typical first-response SLAs of 2 hours for Urgent/Payment issues and 12 hours for standard requests.",
+    "tags": ["support hours", "human agent", "contact", "sla", "helpline", "customer care", "talk to agent"],
+    "requires_human_action": false
+  }
+]

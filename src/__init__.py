@@ -1,0 +1,1 @@
+"""EduResolve AI core package."""
