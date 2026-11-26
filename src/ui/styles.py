@@ -263,6 +263,117 @@ def inject_global_styles() -> None:
             background: #F59E0B;
             margin-right: 6px;
         }
+
+        /* Authentication Page */
+        .edu-login-brand {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #4C1D95 100%);
+            color: #FFFFFF;
+            border-radius: 14px;
+            padding: 1.6rem 1.8rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+        }
+        .edu-login-brand h1 {
+            color: #FFFFFF;
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0 0 0.35rem 0;
+        }
+        .edu-login-brand p {
+            color: #CBD5E1;
+            font-size: 0.92rem;
+            margin: 0;
+        }
+
+        /* Sidebar User Card */
+        .edu-user-card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 0.75rem 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .edu-user-name {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #FFFFFF !important;
+            margin-bottom: 0.15rem;
+        }
+        .edu-user-email {
+            font-size: 0.76rem;
+            color: #CBD5E1 !important;
+            word-break: break-word;
+            margin-bottom: 0.45rem;
+        }
+        .edu-role-pill {
+            display: inline-block;
+            background: #6D28D9;
+            color: #FFFFFF !important;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 0.18rem 0.55rem;
+            border-radius: 999px;
+        }
+
+        /* Visual Ticket Progress Stepper: Open -> In Progress -> Resolved */
+        .edu-stepper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 0.85rem 1rem;
+            margin: 0.75rem 0 1rem 0;
+        }
+        .edu-step {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .edu-step-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .edu-step-done .edu-step-dot {
+            background: #6D28D9;
+            color: #FFFFFF;
+        }
+        .edu-step-active .edu-step-dot {
+            background: #0F172A;
+            color: #FFFFFF;
+            box-shadow: 0 0 0 3px #DDD6FE;
+        }
+        .edu-step-pending .edu-step-dot {
+            background: #E2E8F0;
+            color: #64748B;
+        }
+        .edu-step-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #0F172A;
+        }
+        .edu-step-pending .edu-step-label {
+            color: #64748B;
+            font-weight: 500;
+        }
+        .edu-step-line {
+            flex: 0.6;
+            height: 2px;
+            background: #CBD5E1;
+        }
+        .edu-step-line-done {
+            background: #6D28D9;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -317,3 +428,33 @@ def status_variant(status: str) -> str:
         "In Progress": "amber",
         "Resolved": "green",
     }.get(status, "navy")
+
+
+def render_ticket_progress_tracker(current_status: str) -> None:
+    """Render a visual 3-step progress tracker: Open -> In Progress -> Resolved."""
+    order = {"Open": 0, "In Progress": 1, "Resolved": 2}
+    idx = order.get(current_status, 0)
+    steps = [("1", "Open"), ("2", "In Progress"), ("3", "Resolved")]
+
+    parts: list[str] = ['<div class="edu-stepper">']
+    for i, (num, label) in enumerate(steps):
+        if i < idx or (idx == 2 and i == 2):
+            cls = "edu-step-done"
+            symbol = "&#10003;"
+        elif i == idx:
+            cls = "edu-step-active"
+            symbol = num
+        else:
+            cls = "edu-step-pending"
+            symbol = num
+        parts.append(
+            f'<div class="edu-step {cls}">'
+            f'<span class="edu-step-dot">{symbol}</span>'
+            f'<span class="edu-step-label">{html.escape(label)}</span>'
+            f"</div>"
+        )
+        if i < len(steps) - 1:
+            line_cls = "edu-step-line edu-step-line-done" if i < idx else "edu-step-line"
+            parts.append(f'<div class="{line_cls}"></div>')
+    parts.append("</div>")
+    st.markdown("".join(parts), unsafe_allow_html=True)

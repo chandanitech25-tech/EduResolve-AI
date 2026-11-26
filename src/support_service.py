@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.ai_engine import SupportAIEngine, SupportGenerationResult
+from src.authorization import AuthenticatedUser, require_authenticated
 from src.config import KB_TOP_K
 from src.database import DatabaseManager
 from src.knowledge_base import KnowledgeBase, RetrievedFAQ
@@ -40,9 +41,10 @@ class SupportPipeline:
     def handle_query(
         self,
         *,
-        student_name: str,
-        student_email: str,
         query_text: str,
+        actor: AuthenticatedUser | None = None,
+        student_name: str = "",
+        student_email: str = "",
         force_escalation: bool = False,
         top_k: int = KB_TOP_K,
     ) -> ProcessedQueryOutcome:
@@ -50,6 +52,16 @@ class SupportPipeline:
         clean_query = query_text.strip()
         if not clean_query:
             raise ValueError("Please enter a student support question before submitting.")
+
+        if actor is not None:
+            authed = require_authenticated(actor)
+            resolved_user_id: int | None = authed.user_id
+            resolved_name = authed.full_name
+            resolved_email = authed.email
+        else:
+            resolved_user_id = None
+            resolved_name = student_name.strip() or "Anonymous Student"
+            resolved_email = student_email.strip().lower() or "student@eduresolve.demo"
 
         retrieved = self.kb.retrieve(clean_query, top_k=top_k)
         gen = self.ai_engine.generate_response(
@@ -75,8 +87,9 @@ class SupportPipeline:
         resolved_by_ai = bool(gen.is_supported and not escalated)
 
         query_id = self.db.log_query(
-            student_name=student_name,
-            student_email=student_email,
+            user_id=resolved_user_id,
+            student_name=resolved_name,
+            student_email=resolved_email,
             query_text=clean_query,
             category=gen.category,
             ai_response=gen.answer,
@@ -92,8 +105,9 @@ class SupportPipeline:
         if escalated:
             ticket_info = self.ticket_service.escalate_query(
                 query_id=query_id,
-                student_name=student_name,
-                student_email=student_email,
+                user_id=resolved_user_id,
+                student_name=resolved_name,
+                student_email=resolved_email,
                 query_text=clean_query,
                 category=gen.category,
                 escalation_reason=gen.escalation_reason,

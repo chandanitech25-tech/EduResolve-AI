@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from src.authorization import AuthenticatedUser
 from src.config import AppConfig
 from src.support_service import ProcessedQueryOutcome, SupportPipeline
 from src.ui.styles import (
@@ -23,6 +24,7 @@ SAMPLE_QUERIES: dict[str, str] = {
 
 def render_assistant_page(
     *,
+    actor: AuthenticatedUser,
     pipeline: SupportPipeline,
     config: AppConfig,
 ) -> None:
@@ -63,16 +65,18 @@ def render_assistant_page(
     with st.form("student_support_form", clear_on_submit=False):
         col1, col2 = st.columns(2)
         with col1:
-            student_name = st.text_input(
-                "Student Name",
-                value="Riya Malhotra",
-                placeholder="e.g., Riya Malhotra",
+            st.text_input(
+                "Authenticated Student",
+                value=actor.full_name,
+                disabled=True,
+                help="Populated automatically from your signed-in account.",
             )
         with col2:
-            student_email = st.text_input(
-                "Student Email",
-                value="riya.malhotra@student.demo",
-                placeholder="e.g., riya@student.demo",
+            st.text_input(
+                "Account Email",
+                value=actor.email,
+                disabled=True,
+                help="Populated automatically from your signed-in account.",
             )
 
         query_text = st.text_area(
@@ -100,8 +104,7 @@ def render_assistant_page(
             with st.spinner("Retrieving verified FAQs and generating grounded response..."):
                 try:
                     outcome = pipeline.handle_query(
-                        student_name=student_name,
-                        student_email=student_email,
+                        actor=actor,
                         query_text=query_text,
                         force_escalation=force_escalation,
                     )

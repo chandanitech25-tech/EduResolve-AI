@@ -1,4 +1,4 @@
-"""Overview page: operational KPIs, distribution charts, and recent activity."""
+"""Employee Overview Dashboard: operational KPIs, charts, and recent activity."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from src.analytics_service import AnalyticsService
+from src.authorization import AuthenticatedUser
 from src.config import AppConfig
-from src.database import DatabaseManager
 from src.knowledge_base import KnowledgeBase
 from src.ui.styles import (
     NAVY_900,
@@ -19,12 +20,13 @@ from src.ui.styles import (
 
 def render_overview_page(
     *,
-    db: DatabaseManager,
+    actor: AuthenticatedUser,
+    analytics_service: AnalyticsService,
     kb: KnowledgeBase,
     config: AppConfig,
 ) -> None:
     render_page_header(
-        kicker="Operations Command Center",
+        kicker="Support Operations Command Center",
         title="EduResolve AI Overview",
         subtitle=(
             "Real-time visibility into automated student support resolution, FAQ grounding, "
@@ -32,7 +34,7 @@ def render_overview_page(
         ),
     )
 
-    metrics = db.get_metrics()
+    metrics = analytics_service.get_org_metrics(actor)
     if metrics["synthetic_queries"] > 0:
         st.info(
             f"**Dataset Note:** Dashboard metrics currently combine **{metrics['synthetic_queries']} "
@@ -40,38 +42,54 @@ def render_overview_page(
             "queries** submitted in this workspace."
         )
 
-    c1, c2, c3, c4 = st.columns(4, gap="medium")
-    with c1:
+    r1c1, r1c2, r1c3, r1c4 = st.columns(4, gap="medium")
+    with r1c1:
         render_metric_card(
-            "Total Queries",
+            "Total Student Queries",
             str(metrics["total_queries"]),
             f"{len(kb.faqs)} verified KB articles",
         )
-    with c2:
+    with r1c2:
         render_metric_card(
-            "AI Resolved",
+            "AI-Resolved Queries",
             str(metrics["ai_resolved"]),
             f"Avg confidence: {metrics['avg_confidence']}%",
         )
-    with c3:
+    with r1c3:
         render_metric_card(
             "Escalated Tickets",
             str(metrics["escalated_queries"]),
-            f"{metrics['open_tickets']} Open · {metrics['in_progress_tickets']} Active",
+            f"{metrics['total_tickets']} total tickets logged",
         )
-    with c4:
+    with r1c4:
+        render_metric_card(
+            "AI Resolution Rate",
+            f"{metrics['resolution_rate']}%",
+            "Automated self-serve rate",
+        )
+
+    st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
+
+    r2c1, r2c2, r2c3, r2c4 = st.columns(4, gap="medium")
+    with r2c1:
+        render_metric_card("Open Tickets", str(metrics["open_tickets"]), "Awaiting triage")
+    with r2c2:
+        render_metric_card("In Progress", str(metrics["in_progress_tickets"]), "Active handling")
+    with r2c3:
         closed = metrics["resolved_tickets"]
         ticket_word = "ticket" if closed == 1 else "tickets"
+        render_metric_card("Resolved Tickets", str(closed), f"{closed} {ticket_word} closed")
+    with r2c4:
         render_metric_card(
-            "Resolution Rate",
-            f"{metrics['resolution_rate']}%",
-            f"{closed} escalated {ticket_word} closed",
+            "Urgent Pending",
+            str(metrics["urgent_pending_tickets"]),
+            "High-priority SLA queue",
         )
 
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
-    queries_df = db.get_queries_df()
-    tickets_df = db.get_tickets_df()
+    queries_df = analytics_service.get_org_queries_df(actor)
+    tickets_df = analytics_service.get_org_tickets_df(actor)
 
     left, right = st.columns([1.45, 1.0], gap="medium")
 
@@ -79,7 +97,7 @@ def render_overview_page(
         with st.container(border=True):
             st.subheader("Query Outcomes by Category")
             if queries_df.empty:
-                st.info("No student queries logged yet. Submit a query in AI Support Assistant.")
+                st.info("No student queries logged yet.")
             else:
                 grouped = (
                     queries_df.groupby("category", as_index=False)

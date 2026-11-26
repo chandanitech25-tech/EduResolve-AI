@@ -1,8 +1,8 @@
 # EduResolve AI
 
-**Intelligent Student Support & Query Automation System**
+**Intelligent Student Support & Query Automation Platform (Multi-User RBAC Edition)**
 
-EduResolve AI is a full-stack Python & Generative AI support automation platform built for EdTech operations. It classifies incoming student support queries, retrieves grounded answers from a curated Knowledge Base before generation to prevent hallucinations, automatically escalates unresolved or sensitive issues into prioritized support tickets, and exposes operational analytics in a modern SaaS dashboard.
+EduResolve AI is a full-stack Python & Generative AI support automation platform built for EdTech operations. It authenticates **Students** and **Support Employees** into separate role-based workspaces, classifies incoming student queries, retrieves grounded answers from a curated Knowledge Base before generation to prevent hallucinations, automatically escalates unresolved or sensitive issues into prioritized support tickets, and provides organization-wide analytics for support operations.
 
 > **Disclaimer:** This is an independent portfolio project built with synthetic data and is **not** an official PhysicsWallah product.
 
@@ -10,43 +10,48 @@ EduResolve AI is a full-stack Python & Generative AI support automation platform
 
 ## Architecture
 
-```
-                         ┌───────────────────────────┐
-                         │     Streamlit SaaS UI     │
-                         │  Overview · Assistant     │
-                         │  Tickets · KB · Analytics │
-                         └─────────────┬─────────────┘
-                                       │
-                                       ▼
-                         ┌───────────────────────────┐
-                         │   SupportPipeline (RAG)   │
-                         │   src/support_service.py  │
-                         └──┬──────────┬──────────┬──┘
-                            │          │          │
-          1. Retrieve FAQs  │          │          │ 3. Persist & Escalate
-                            ▼          │          ▼
-            ┌───────────────────┐      │     ┌──────────────────────┐
-            │  KnowledgeBase    │      │     │ TicketService &      │
-            │  TF-IDF + Tag     │      │     │ DatabaseManager      │
-            │  Cosine Retriever │      │     │ (SQLite)             │
-            └───────────────────┘      │     └──────────────────────┘
-                                       │
-                        2. Grounded Generation
-                                       ▼
-                     ┌───────────────────────────────────┐
-                     │        SupportAIEngine            │
-                     │  • Gemini Interactions API        │
-                     │    (google-genai, Structured JSON)│
-                     │  • Anti-Hallucination Guardrails  │
-                     │  • Rule-Based Demo Mode Fallback  │
-                     └───────────────────────────────────┘
+```text
+                       ┌────────────────────────────────────┐
+                       │         Streamlit Web UI           │
+                       │  Login · Student Portal · Employee │
+                       └─────────────────┬──────────────────┘
+                                         │
+                 ┌───────────────────────┴───────────────────────┐
+                 ▼                                               ▼
+┌─────────────────────────────────┐             ┌─────────────────────────────────┐
+│    Auth & RBAC Layer            │             │     SupportPipeline (RAG)       │
+│  • src/auth.py (bcrypt)         │             │     src/support_service.py      │
+│  • src/authorization.py         │             └──┬────────────┬──────────────┬──┘
+│    (Role + Ownership Guards)    │                │            │              │
+└────────────────┬────────────────┘   1. Retrieve  ▼            │   3. Persist ▼
+                 │                    ┌──────────────────┐      │   ┌──────────────────────┐
+                 │                    │  KnowledgeBase   │      │   │ TicketService &      │
+                 │                    │  TF-IDF + Cosine │      │   │ AnalyticsService     │
+                 │                    └──────────────────┘      │   └──────────┬───────────┘
+                 │                                              │              │
+                 │                               2. Grounded    ▼              │
+                 │                               ┌─────────────────────────┐   │
+                 │                               │    SupportAIEngine      │   │
+                 │                               │ • Gemini Interactions   │   │
+                 │                               │   API (google-genai)    │   │
+                 │                               │ • Anti-Hallucination    │   │
+                 │                               │ • Demo Mode Fallback    │   │
+                 │                               └─────────────────────────┘   │
+                 │                                                             │
+                 └──────────────────────────┬──────────────────────────────────┘
+                                            ▼
+                          ┌──────────────────────────────────┐
+                          │   SQLite (data/eduresolve.db)    │
+                          │  users · queries · tickets ·     │
+                          │  ticket_status_history           │
+                          └──────────────────────────────────┘
 ```
 
-### Key Design Decisions
-1. **Retrieve-Before-Generate (RAG) + Anti-Hallucination Guardrails:** Every query first runs through `KnowledgeBase.retrieve()` (TF-IDF cosine similarity + EdTech tag/phrase boosting over 25 synthetic FAQs). Both the LLM prompt and deterministic post-generation guardrails block unsupported answers when relevance or confidence is below threshold (`KB_MIN_RELEVANCE_SCORE = 0.16`, `AI_MIN_CONFIDENCE = 0.62`).
-2. **Official `google-genai` SDK with Structured Outputs:** Uses `client.interactions.create(...)` with configurable `GEMINI_MODEL` (defaulting to `gemini-3.5-flash-lite`) and a Pydantic JSON Schema (`StructuredSupportOutput`) so category, confidence, citations, and escalation flags are strongly typed.
-3. **Graceful Degradation (Demo Mode):** When `GEMINI_API_KEY` is missing or an API call fails, the engine switches automatically to a clearly labelled **Rule-Based Demo Mode** so every workflow (classification, FAQ retrieval, escalation, ticket lifecycle, analytics) remains 100% functional.
-4. **Intelligent Escalation Engine:** Queries requesting human intervention, involving payment reconciliation/double charges, account suspensions, or falling outside KB coverage automatically generate unique collision-checked ticket IDs (`EDU-YYMMDD-XXXX`) with priority scoring (`Low`, `Medium`, `High`, `Urgent`).
+### Key Engineering & Security Design
+1. **Authentication & Backend-Enforced RBAC:** Passwords are salted and hashed with `bcrypt` (`src/auth.py`). User roles (`student` or `employee`) are always resolved from the authenticated SQLite `users` record—never trusted from UI selectors. Every backend service (`TicketService`, `AnalyticsService`, `SupportPipeline`) enforces `AuthorizationError` checks on ownership, employee-only mutations, internal agent notes, and CSV exports (`src/authorization.py`).
+2. **Retrieve-Before-Generate (RAG) + Anti-Hallucination Guardrails:** Every query runs through `KnowledgeBase.retrieve()` (TF-IDF cosine similarity + EdTech tag boosting over 25 synthetic FAQs). Both the Gemini system prompt and deterministic post-generation thresholds (`KB_MIN_RELEVANCE_SCORE = 0.16`, `AI_MIN_CONFIDENCE = 0.62`) block unsupported answers or fabricated citations and auto-escalate them.
+3. **Official `google-genai` SDK with Structured Outputs:** Uses `client.interactions.create(...)` with configurable `GEMINI_MODEL` (defaulting to `gemini-3.5-flash-lite`) and Pydantic JSON Schema validation (`StructuredSupportOutput`).
+4. **Graceful Degradation (Demo Mode):** If `GEMINI_API_KEY` is absent or an API failure/quota limit occurs, `SupportAIEngine` safely falls back to a clearly labelled **Rule-Based Demo Mode** without leaking credentials.
 
 ---
 
@@ -55,28 +60,48 @@ EduResolve AI is a full-stack Python & Generative AI support automation platform
 | Layer | Technology |
 |---|---|
 | **Language** | Python 3.14+ |
-| **Frontend UI** | Streamlit (custom Light SaaS theme: Navy, White & Purple) |
-| **Generative AI** | Google Gemini API via official `google-genai` SDK (`client.interactions.create`, `gemini-3.5-flash-lite`) |
+| **Frontend UI** | Streamlit (Light SaaS theme: Navy `#0F172A`, White `#FFFFFF`, Purple `#6D28D9`) |
+| **Generative AI** | Google Gemini API via official `google-genai` SDK (`gemini-3.5-flash-lite`) |
+| **Authentication & Security** | `bcrypt` password hashing + backend RBAC enforcement |
 | **Schema Validation** | Pydantic v2 structured JSON outputs |
-| **Database** | SQLite (`data/eduresolve.db`) |
+| **Database** | SQLite (`data/eduresolve.db`) with parameterized queries & safe migrations |
 | **Analytics & Charts** | Pandas + Plotly |
-| **Configuration & Testing** | `python-dotenv`, `pytest` |
+| **Testing** | `pytest` + `streamlit.testing.v1.AppTest` |
 
 ---
 
-## Core Features
+## User Roles & Portal Capabilities
 
-- **AI Student Support Assistant:** Natural language submission, automatic 6-way classification (`Academic`, `Technical`, `Payment`, `Account`, `Course`, `Other`), cited Knowledge Base sources, confidence indicator, and instant escalation feedback.
-- **Knowledge Base (25 Synthetic FAQs):** Searchable repository across all 6 support categories plus a live retrieval score tester.
-- **Support Ticket Management:** Search and multi-filter queue (`Status`, `Category`, `Priority`), inline status transitions (`Open` → `In Progress` → `Resolved`) with agent resolution notes, and CSV export.
-- **Analytics Dashboard:** Live KPI cards, interactive Plotly visualizations (category breakdown, daily AI-resolved vs escalated trends, priority-status matrix), filterable query history (`All`, `Live Only`, `Synthetic Demo Only`), and one-click CSV export.
-- **Persistent SQLite Storage:** Relational `queries` and `tickets` tables with automatic synthetic demo seeding on first launch.
+### 1. Student Portal (`role = "student"`)
+- **My Dashboard:** Personalized KPIs (`My Total Queries`, `AI Resolved`, `My Open Tickets`, `In Progress`, `Resolved Tickets`) and personal recent activity.
+- **AI Support Assistant:** Natural language support queries, 5 quick-fill samples, grounded Gemini responses with FAQ citations & relevance scores, automatic ticket escalation, and locked student identity populated from the authenticated session.
+- **My Support Tickets:** Read-only personal ticket queue, ticket ID search, visual progress tracker (`Open → In Progress → Resolved`), complaint details, timestamps, and **student-visible resolution updates** (internal employee notes are strictly redacted).
+- **My Query History:** Logged-in student's past queries, AI answers, confidence scores, and outcomes.
+- **Knowledge Base:** Read-only FAQ browser across 25 synthetic articles and live retrieval tester.
 
-### Synthetic Demo Data vs. Live AI Activity
+### 2. Support Employee Portal (`role = "employee"`)
+- **Overview Dashboard:** Organization-wide KPIs (Total Queries, AI-Resolved Queries, Escalated Tickets, AI Resolution Rate, Open/In Progress/Resolved/Urgent Pending Tickets), Plotly charts, and recent activity.
+- **Support Tickets:** Search/filter escalated tickets, inspect audit history, transition statuses (`Open → In Progress → Resolved`), add **Internal Agent Notes** (employee-only), publish **Student-Visible Resolution Updates**, record responsible employee + timestamps, and export tickets as CSV.
+- **Analytics & Reports:** Category distributions, daily query & escalation trends, ticket priority & status breakdowns, and `All / Live / Synthetic Demo` data scope toggles.
+- **Query History:** Full query audit table with filters (`Category`, `Outcome`, `Data Origin`) and CSV export.
+- **Knowledge Base:** Full FAQ browser and retrieval diagnostics.
 
-To ensure transparent reporting on dashboards and in exports:
-- **Seeded Baseline (`is_synthetic = 1`, `engine_mode = 'synthetic_demo'`):** On first launch with an empty database, `DatabaseManager.seed_demo_data_if_empty()` inserts 12 synthetic historical queries and 5 sample tickets (`TKT-240101`–`TKT-240105`). These are clearly badged as **Synthetic Demo** on Overview and Analytics and are never labelled as Gemini AI responses.
-- **Live Student Queries (`is_synthetic = 0`):** Queries submitted through the **AI Support Assistant** are tagged as **Live** with their actual execution engine (`Live Gemini AI` when `GEMINI_API_KEY` is active, or `Rule-Based Demo` if running in fallback mode).
+---
+
+## Database Schema
+
+`DatabaseManager` (`src/database.py`) executes idempotent `CREATE TABLE` and `ALTER TABLE` migrations automatically:
+
+| Table | Purpose & Key Columns |
+|---|---|
+| **`users`** | Authenticated accounts (`id` PK, `full_name`, `email` UNIQUE, `password_hash`, `role` CHECK `('student','employee')`, `department_or_batch`, `is_active`, `is_synthetic`, `created_at`, `updated_at`). |
+| **`queries`** | Student inquiries & AI responses (`id` PK, `user_id` FK → `users.id`, `student_name`, `student_email`, `query_text`, `category`, `ai_response`, `sources_json`, `confidence`, `resolved_by_ai`, `escalated`, `escalation_reason`, `engine_mode`, `is_synthetic`, `created_at`). |
+| **`tickets`** | Escalated support tickets (`ticket_id` PK, `query_id` FK → `queries.id`, `user_id` FK → `users.id`, `subject`, `description`, `category`, `priority`, `status`, `escalation_reason`, `internal_notes`, `student_update`, `assigned_employee_id` FK → `users.id`, `assigned_employee_name`, `is_synthetic`, `created_at`, `updated_at`). |
+| **`ticket_status_history`** | Immutable audit trail (`id` PK, `ticket_id` FK → `tickets.ticket_id`, `old_status`, `new_status`, `changed_by_user_id` FK → `users.id`, `changed_by_name`, `changed_by_role`, `internal_note`, `student_update`, `created_at`). |
+
+### Synthetic Demo Data vs. Live Activity
+- **Seeded Baseline (`is_synthetic = 1`, `engine_mode = 'synthetic_demo'`):** On first launch, 12 synthetic queries and 5 synthetic tickets are seeded and mapped to synthetic student accounts so both Student Data Isolation and Employee Analytics work out of the box without mislabelling demo entries as Gemini AI responses.
+- **Live Submissions (`is_synthetic = 0`):** Queries submitted through the AI Support Assistant are stored with `engine_mode = 'gemini'` (Live AI Mode) or `'demo'` (Rule-Based Fallback) and linked directly to the authenticated user's `user_id`.
 
 ---
 
@@ -84,32 +109,42 @@ To ensure transparent reporting on dashboards and in exports:
 
 ```text
 EduResolve-AI/
-├── app.py                        # Streamlit entrypoint & sidebar navigation
+├── app.py                         # Streamlit entrypoint, auth gate & role-based navigation
 ├── data/
-│   └── faqs.json                 # 25 realistic synthetic EdTech student FAQs
+│   └── faqs.json                  # 25 synthetic EdTech student FAQs
 ├── src/
-│   ├── config.py                 # Env loading, thresholds, and AppConfig
-│   ├── knowledge_base.py         # Pure-Python TF-IDF + tag-boosted retriever
-│   ├── ai_engine.py              # google-genai Interactions API + Demo Mode
-│   ├── ticket_service.py         # Ticket ID generator, priority rules, status updates
-│   ├── support_service.py        # End-to-end query orchestration pipeline
-│   ├── database.py               # SQLite schema, CRUD, metrics, and demo seeding
+│   ├── config.py                  # .env / env var / st.secrets loader & constants
+│   ├── auth.py                    # bcrypt password hashing & DB-backed authentication
+│   ├── authorization.py           # Backend RBAC checks & student data redaction
+│   ├── knowledge_base.py          # TF-IDF + tag-boosted FAQ retriever
+│   ├── ai_engine.py               # google-genai Interactions API + Demo Mode fallback
+│   ├── ticket_service.py          # Unique ticket IDs, priority rules, RBAC ticket ops
+│   ├── analytics_service.py       # Role-scoped metrics, query history, CSV export
+│   ├── support_service.py         # End-to-end RAG + escalation pipeline
+│   ├── database.py                # SQLite schema, migrations, CRUD & demo seeding
 │   └── ui/
-│       ├── styles.py             # Light SaaS CSS theme (Navy, White, Purple)
-│       ├── overview.py           # Overview KPIs & summary charts
-│       ├── assistant.py          # AI Support Assistant page
-│       ├── tickets.py            # Support Tickets triage & status management
-│       ├── knowledge_base_page.py# FAQ browser & retrieval tester
-│       └── analytics.py          # Analytics charts & CSV export
+│       ├── styles.py              # Light SaaS CSS theme & ticket progress stepper
+│       ├── login.py               # Student & Support Employee login page
+│       ├── student_dashboard.py   # Student personalized dashboard
+│       ├── assistant.py           # Grounded AI Support Assistant
+│       ├── student_tickets.py     # Student read-only ticket tracker
+│       ├── student_history.py     # Student personal query history
+│       ├── overview.py            # Employee Overview Dashboard
+│       ├── tickets.py             # Employee ticket triage & status updates
+│       ├── employee_history.py    # Employee query history & CSV export
+│       ├── knowledge_base_page.py # FAQ browser & retrieval tester
+│       └── analytics.py           # Employee analytics & Plotly charts
 ├── tests/
+│   ├── test_auth_rbac.py          # Auth, RBAC isolation, E2E workflow & DB migration tests
+│   ├── test_streamlit_ui_e2e.py   # Headless Streamlit AppTest UI & portal verification
 │   ├── test_knowledge_base.py
 │   ├── test_ticket_service.py
 │   ├── test_database.py
 │   └── test_pipeline.py
-├── .streamlit/config.toml        # Light theme & server configuration
-├── .env.example                  # Environment variable template
+├── .streamlit/config.toml         # Light theme & server configuration
+├── .env.example                   # Environment & demo account variable template
 ├── .gitignore
-├── pyproject.toml                # Pytest configuration
+├── pyproject.toml                 # Pytest configuration
 ├── requirements.txt
 └── README.md
 ```
@@ -129,23 +164,31 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Configure environment variables (Optional for Demo Mode, Required for Live Gemini AI)
+### 3. Configure environment variables & demo accounts
 ```bash
 cp .env.example .env
 ```
-Edit `.env` and set your Google Gemini API key:
+Edit `.env` (gitignored) and configure your Gemini key and local demo credentials:
 ```ini
 GEMINI_API_KEY=your_actual_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
-```
-> If `GEMINI_API_KEY` is omitted or left as the placeholder, EduResolve AI runs safely in **Demo Mode (Rule-Based)**.
 
-### 4. Run the test suite
+STUDENT_DEMO_NAME=Aarav Sharma
+STUDENT_DEMO_EMAIL=student.demo@eduresolve.edu
+STUDENT_DEMO_PASSWORD=your_strong_student_demo_password
+
+EMPLOYEE_DEMO_NAME=Anjali Verma
+EMPLOYEE_DEMO_EMAIL=support.demo@eduresolve.edu
+EMPLOYEE_DEMO_PASSWORD=your_strong_employee_demo_password
+```
+> Demo accounts are only provisioned when their email and password are set via `.env`, environment variables, or Streamlit Secrets. No default passwords are hardcoded in source code.
+
+### 4. Run automated tests
 ```bash
 pytest -v
 ```
 
-### 5. Launch the Streamlit application
+### 5. Launch locally
 ```bash
 streamlit run app.py --server.port 8501
 ```
@@ -153,9 +196,28 @@ Open `http://localhost:8501` in your browser.
 
 ---
 
-## Known Limitations & Future Improvements
+## Streamlit Community Cloud Deployment
 
-- **Lexical Retrieval:** The current Knowledge Base uses a fast, zero-dependency TF-IDF + tag-boosted retriever; migrating to dense vector embeddings (`gemini-embedding-001`) would improve semantic recall on heavily paraphrased or multilingual (Hinglish) queries.
-- **Single-Node SQLite:** Suitable for portfolio demonstrations and small teams; production scale would swap `DatabaseManager` for PostgreSQL with connection pooling.
-- **Authentication & RBAC:** Student and support-agent views share one workspace for demo convenience; production deployments should enforce role-based access control.
-- **Synthetic Data:** All seeded query histories and FAQs are synthetic representations created for demonstration.
+1. Push your chosen branch to GitHub (confirming `.env` and `data/*.db` are **not** tracked).
+2. In Streamlit Community Cloud (**App Settings → Secrets**), add your configuration in TOML format:
+   ```toml
+   GEMINI_API_KEY = "your_actual_gemini_api_key"
+   GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+   STUDENT_DEMO_NAME = "Aarav Sharma"
+   STUDENT_DEMO_EMAIL = "student.demo@eduresolve.edu"
+   STUDENT_DEMO_PASSWORD = "your_strong_student_demo_password"
+
+   EMPLOYEE_DEMO_NAME = "Anjali Verma"
+   EMPLOYEE_DEMO_EMAIL = "support.demo@eduresolve.edu"
+   EMPLOYEE_DEMO_PASSWORD = "your_strong_employee_demo_password"
+   ```
+3. Redeploy or reboot the app after updating Secrets.
+
+---
+
+## Known Limitations (Especially on Streamlit Community Cloud)
+
+- **Ephemeral Local SQLite Persistence on Streamlit Cloud:** On Streamlit Community Cloud, container filesystems are ephemeral—`data/eduresolve.db` persists across simple browser reloads in the same running container, **but resets to the seeded baseline whenever the app sleeps, restarts, or redeploys**. Production deployments should replace `DatabaseManager` with an external managed database (e.g., PostgreSQL / Supabase / Neon).
+- **Lexical Retrieval:** The Knowledge Base uses zero-dependency TF-IDF cosine similarity + tag boosting; dense embeddings (`gemini-embedding-001`) would further improve recall on heavily paraphrased or bilingual queries.
+- **Demo Authentication Scope:** Designed for portfolio demonstrations with pre-provisioned synthetic demo accounts rather than self-service email-verified registration or SSO/OAuth.

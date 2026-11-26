@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 from dotenv import dotenv_values, load_dotenv
 
@@ -22,6 +23,7 @@ CATEGORIES: tuple[str, ...] = (
     "Other",
 )
 
+USER_ROLES: tuple[str, ...] = ("student", "employee")
 TICKET_STATUSES: tuple[str, ...] = ("Open", "In Progress", "Resolved")
 TICKET_PRIORITIES: tuple[str, ...] = ("Low", "Medium", "High", "Urgent")
 
@@ -34,16 +36,67 @@ KB_TOP_K = 3
 KB_MIN_RELEVANCE_SCORE = 0.16
 AI_MIN_CONFIDENCE = 0.62
 
+PLACEHOLDER_VALUES: frozenset[str] = frozenset(
+    {
+        "your_gemini_api_key_here",
+        "YOUR_API_KEY",
+        "replace-me",
+        "replace_with_strong_student_demo_password",
+        "replace_with_strong_employee_demo_password",
+    }
+)
+
+
+def _read_streamlit_secret(key: str) -> str:
+    """Safely read a secret from Streamlit st.secrets when running inside Streamlit."""
+    if "streamlit" not in sys.modules:
+        return ""
+    try:
+        import streamlit as st
+
+        if key in st.secrets:
+            return str(st.secrets[key]).strip()
+    except Exception:
+        return ""
+    return ""
+
+
+def _resolve_setting(file_env: dict[str, str | None], key: str, default: str = "") -> str:
+    """Resolve config value from .env -> os.environ -> st.secrets -> default."""
+    raw = (file_env.get(key) or os.getenv(key) or _read_streamlit_secret(key) or default).strip()
+    return "" if raw in PLACEHOLDER_VALUES else raw
+
+
+@dataclass(frozen=True)
+class DemoAccountConfig:
+    """Credential configuration for a seeded synthetic demo account."""
+
+    full_name: str
+    email: str
+    password: str
+    role: str
+    department_or_batch: str
+
+    @property
+    def is_configured(self) -> bool:
+        return bool(self.email and self.password)
+
 
 @dataclass(frozen=True)
 class AppConfig:
-    """Immutable runtime configuration loaded from environment variables."""
+    """Immutable runtime configuration loaded from .env, env vars, or Streamlit Secrets."""
 
     gemini_api_key: str
     gemini_model: str
     db_path: Path
     faq_path: Path
     demo_mode_forced: bool
+    student_demo: DemoAccountConfig = field(
+        default_factory=lambda: DemoAccountConfig("Demo Student", "", "", "student", "")
+    )
+    employee_demo: DemoAccountConfig = field(
+        default_factory=lambda: DemoAccountConfig("Demo Employee", "", "", "employee", "")
+    )
 
     @property
     def ai_configured(self) -> bool:
@@ -51,30 +104,38 @@ class AppConfig:
 
 
 def load_config(db_path: Path | None = None, faq_path: Path | None = None) -> AppConfig:
-    """Load runtime configuration cleanly from .env and environment variables."""
+    """Load runtime configuration cleanly from .env, environment variables, and st.secrets."""
     file_env = dotenv_values(ENV_PATH) if ENV_PATH.exists() else {}
     load_dotenv(dotenv_path=ENV_PATH, override=False)
 
-    # Prefer non-empty .env value so saving a key into .env works immediately on reload
-    raw_key = (file_env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY", "")).strip()
-    if raw_key in {"your_gemini_api_key_here", "YOUR_API_KEY", "replace-me"}:
-        raw_key = ""
-
-    model = (
-        file_env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
-    ).strip() or DEFAULT_GEMINI_MODEL
-    # Prevent accidental use of deprecated legacy models
+    raw_key = _resolve_setting(file_env, "GEMINI_API_KEY")
+    model = _resolve_setting(file_env, "GEMINI_MODEL", DEFAULT_GEMINI_MODEL) or DEFAULT_GEMINI_MODEL
     if any(model.startswith(prefix) for prefix in ("gemini-1.", "gemini-2.0", "gemini-2.5")):
         model = DEFAULT_GEMINI_MODEL
 
-    env_db = (file_env.get("EDURESOLVE_DB_PATH") or os.getenv("EDURESOLVE_DB_PATH", "")).strip()
+    env_db = _resolve_setting(file_env, "EDURESOLVE_DB_PATH")
     resolved_db = db_path or (Path(env_db) if env_db else DEFAULT_DB_PATH)
     resolved_faq = faq_path or DEFAULT_FAQ_PATH
-    demo_flag = (
-        file_env.get("EDURESOLVE_FORCE_DEMO_MODE")
-        or os.getenv("EDURESOLVE_FORCE_DEMO_MODE", "")
-    ).strip().lower()
-    demo_forced = demo_flag in {"1", "true", "yes"}
+    demo_forced = _resolve_setting(file_env, "EDURESOLVE_FORCE_DEMO_MODE").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+
+    student_demo = DemoAccountConfig(
+        full_name=_resolve_setting(file_env, "STUDENT_DEMO_NAME", "Aarav Sharma") or "Aarav Sharma",
+        email=_resolve_setting(file_env, "STUDENT_DEMO_EMAIL").lower(),
+        password=_resolve_setting(file_env, "STUDENT_DEMO_PASSWORD"),
+        role="student",
+        department_or_batch="Lakshya JEE 2026",
+    )
+    employee_demo = DemoAccountConfig(
+        full_name=_resolve_setting(file_env, "EMPLOYEE_DEMO_NAME", "Anjali Verma") or "Anjali Verma",
+        email=_resolve_setting(file_env, "EMPLOYEE_DEMO_EMAIL").lower(),
+        password=_resolve_setting(file_env, "EMPLOYEE_DEMO_PASSWORD"),
+        role="employee",
+        department_or_batch="Student Support Operations",
+    )
 
     return AppConfig(
         gemini_api_key=raw_key,
@@ -82,4 +143,6 @@ def load_config(db_path: Path | None = None, faq_path: Path | None = None) -> Ap
         db_path=resolved_db,
         faq_path=resolved_faq,
         demo_mode_forced=demo_forced,
+        student_demo=student_demo,
+        employee_demo=employee_demo,
     )

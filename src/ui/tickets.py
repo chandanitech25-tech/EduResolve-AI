@@ -1,37 +1,39 @@
-"""Support Tickets page: search, filter, update status, and export CSV."""
+"""Employee Support Tickets page: search, filter, update status, audit trail, and CSV export."""
 
 from __future__ import annotations
 
-import pandas as pd
 import streamlit as st
 
+from src.analytics_service import AnalyticsService
+from src.authorization import AuthenticatedUser
 from src.config import CATEGORIES, TICKET_PRIORITIES, TICKET_STATUSES
-from src.database import DatabaseManager
 from src.ticket_service import TicketService
 from src.ui.styles import (
     badge_html,
     priority_variant,
     render_metric_card,
     render_page_header,
+    render_ticket_progress_tracker,
     status_variant,
 )
 
 
 def render_tickets_page(
     *,
-    db: DatabaseManager,
+    actor: AuthenticatedUser,
+    analytics_service: AnalyticsService,
     ticket_service: TicketService,
 ) -> None:
     render_page_header(
         kicker="Escalation Queue",
         title="Support Tickets",
         subtitle=(
-            "Search, triage, and resolve escalated student support tickets with persistent "
-            "SQLite status tracking."
+            "Search, triage, and resolve escalated student support tickets with internal "
+            "agent notes, student-visible updates, and audit history."
         ),
     )
 
-    metrics = db.get_metrics()
+    metrics = analytics_service.get_org_metrics(actor)
     c1, c2, c3, c4 = st.columns(4, gap="medium")
     with c1:
         render_metric_card("Total Tickets", str(metrics["total_tickets"]), "All escalated cases")
@@ -58,7 +60,8 @@ def render_tickets_page(
         with f4:
             priority_filter = st.selectbox("Priority", ["All", *TICKET_PRIORITIES])
 
-    tickets = db.list_tickets(
+    tickets = ticket_service.list_tickets_for_user(
+        actor,
         status=status_filter,
         category=category_filter,
         priority=priority_filter,
@@ -70,8 +73,13 @@ def render_tickets_page(
         st.markdown(f"Showing **{len(tickets)}** matching ticket(s)")
     with top_bar_right:
         if tickets:
-            export_df = pd.DataFrame(tickets)
-            csv_bytes = export_df.to_csv(index=False).encode("utf-8")
+            csv_bytes = ticket_service.export_tickets_csv(
+                actor,
+                status=status_filter,
+                category=category_filter,
+                priority=priority_filter,
+                search=search,
+            )
             st.download_button(
                 "Export Tickets CSV",
                 data=csv_bytes,
@@ -95,10 +103,14 @@ def render_tickets_page(
             expanded=(ticket["status"] != "Resolved"),
         ):
             st.markdown(f"{st_badge}{pr_badge}{cat_badge}", unsafe_allow_html=True)
+            render_ticket_progress_tracker(ticket["status"])
+
             st.markdown(
                 f"**Student:** {ticket['student_name']} (`{ticket['student_email']}`)  \n"
                 f"**Created:** {ticket['created_at']} UTC · **Updated:** {ticket['updated_at']} UTC"
             )
+            if ticket.get("assigned_employee_name"):
+                st.caption(f"Last updated by: **{ticket['assigned_employee_name']}**")
             st.markdown(f"**Full Description:** {ticket['description']}")
             st.markdown(f"**Escalation Trigger:** {ticket['escalation_reason']}")
 
@@ -117,17 +129,31 @@ def render_tickets_page(
                         key=f"status_sel_{tid}",
                     )
                 with u2:
-                    notes = st.text_input(
-                        "Resolution / Agent Notes",
-                        value=ticket["resolution_notes"],
-                        placeholder="Add verification details, UTR check, or resolution summary...",
-                        key=f"notes_{tid}",
+                    internal_notes = st.text_input(
+                        "Internal Agent Notes (Employee Only)",
+                        value=str(ticket.get("internal_notes") or ticket.get("resolution_notes") or ""),
+                        placeholder="Private triage notes, UTR verification, or internal handoff details...",
+                        key=f"internal_notes_{tid}",
                     )
+
+                student_update = st.text_area(
+                    "Student-Visible Resolution Update",
+                    value=str(ticket.get("student_update") or ""),
+                    height=75,
+                    placeholder="Message visible to the student on their My Support Tickets page...",
+                    key=f"student_update_{tid}",
+                )
                 save = st.form_submit_button("Save Ticket Update", type="primary")
 
             if save:
                 try:
-                    updated = ticket_service.update_status(tid, new_status, notes)
+                    updated = ticket_service.update_ticket(
+                        actor,
+                        ticket_id=tid,
+                        new_status=new_status,
+                        internal_notes=internal_notes,
+                        student_update=student_update,
+                    )
                     if updated:
                         st.success(f"Ticket `{tid}` updated to **{new_status}**.")
                         st.rerun()
@@ -135,3 +161,17 @@ def render_tickets_page(
                         st.error(f"Ticket `{tid}` could not be found.")
                 except Exception as exc:
                     st.error(f"Failed to update ticket `{tid}`: {exc}")
+
+            history = ticket_service.get_ticket_history_for_user(actor, tid)
+            if history:
+                st.markdown("**Audit History**")
+                for event in history:
+                    transition = (
+                        f"{event['old_status']} -> {event['new_status']}"
+                        if event["old_status"]
+                        else f"Created ({event['new_status']})"
+                    )
+                    st.caption(
+                        f"• `{event['created_at']} UTC` · **{transition}** by "
+                        f"{event['changed_by_name']} ({event['changed_by_role']})"
+                    )
